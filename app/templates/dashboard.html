@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FraudShield AI — Risk Command Center</title>
+
+  <!-- ✅ Loads your CSS file -->
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <h1 class="brand-title">🛡️ FraudShield AI — Risk Command Center</h1>
+        <p class="brand-subtitle">Real-Time Fraud Detection • Analyst Review • Cost Savings Intelligence</p>
+      </div>
+
+      <div class="topbar-right">
+        <div class="badge" title="Model + API status">
+          <span class="dot"></span>
+          <span><strong>Online</strong> • Model Active</span>
+        </div>
+
+        <label class="toggle" title="Auto refresh every 5 seconds">
+          <input id="autorefresh" type="checkbox" />
+          Live Refresh
+        </label>
+
+        <div class="badge" title="Last page load time">
+          <span>Updated:</span>
+          <span id="updatedAt" class="muted"></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- KPIs -->
+    <section class="cards">
+      <div class="card">
+        <div class="label">Total Scored</div>
+        <div class="value">{{ total }}</div>
+      </div>
+
+      <div class="card">
+        <div class="label">In Review Queue</div>
+        <div class="value">{{ flagged }}</div>
+      </div>
+
+      <div class="card">
+        <div class="label">Declined</div>
+        <div class="value">{{ declined }}</div>
+      </div>
+
+      <div class="card">
+        <div class="label">Fraud $ Prevented (est.)</div>
+        <div class="value">${{ '%.2f'|format(prevented) }}</div>
+        <div class="hint">Estimated using predicted fraud totals.</div>
+      </div>
+
+      <div class="card">
+        <div class="label">Total Cost Avoided (est.)</div>
+        <div class="value">${{ '%.2f'|format(avoided) }}</div>
+        <div class="hint">Uses a cost multiplier benchmark for demo purposes.</div>
+      </div>
+    </section>
+
+    <!-- Table -->
+    <section class="section">
+      <div class="section-title">
+        <h2>Analyst Review Queue (Latest 25)</h2>
+        <div class="section-tip">Tip: mark decisions + notes to simulate analyst workflow</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Amount</th>
+              <th>Risk</th>
+              <th>Pred</th>
+              <th>Actual</th>
+              <th>Decision</th>
+              <th>Update</th>
+            </tr>
+          </thead>
+
+          <tbody>
+          {% for tx in recent %}
+            <tr>
+              <td>{{ tx.id }}</td>
+              <td>${{ '%.2f'|format(tx.amount) }}</td>
+              <td><span class="pill">{{ '%.4f'|format(tx.risk_score) }}</span></td>
+              <td>{{ tx.predicted_label }}</td>
+              <td>{{ tx.actual_label if tx.actual_label is not none else '-' }}</td>
+              <td class="decision">{{ tx.decision }}</td>
+              <td>
+                <form class="inline" method="post" action="/decision/{{ tx.id }}">
+                  <select name="decision">
+                    <option value="approve">approve</option>
+                    <option value="review" selected>review</option>
+                    <option value="decline">decline</option>
+                  </select>
+                  <input type="text" name="notes" placeholder="notes (optional)" />
+                  <button type="submit">Save</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <p class="footnote">
+        Demo note: fraud is rare, so most transactions are low risk and approved. Tune thresholds to balance fraud capture vs customer friction.
+      </p>
+    </section>
+
+  </div>
+
+  <script>
+    // updated time
+    document.getElementById("updatedAt").textContent = new Date().toLocaleTimeString();
+
+    // auto refresh toggle (persisted)
+    const key = "fraudshield_autorefresh";
+    const checkbox = document.getElementById("autorefresh");
+    checkbox.checked = localStorage.getItem(key) === "true";
+
+    checkbox.addEventListener("change", () => {
+      localStorage.setItem(key, checkbox.checked ? "true" : "false");
+      if (checkbox.checked) location.reload();
+    });
+
+    if (checkbox.checked) {
+      setTimeout(() => window.location.reload(), 5000);
+    }
+  </script>
+</body>
+</html>
